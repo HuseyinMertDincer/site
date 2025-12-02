@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Detaylı E-Ticaret Deneyimi (Kart Önizlemeli)</title>
+<style>
+/* GENEL STİL VE TİPOGRAFİ */
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#f0f2f5; margin:0; color:#333; }
+input, select, button { box-sizing: border-box; font-family: inherit; }
+
+/* HEADER VE NAVİGASYON */
+header { background:#1e40af; color:white; display:flex; justify-content:space-between; align-items:center; padding:12px 30px; position:sticky; top:0; z-index:1000; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+header h1 { margin:0; cursor:pointer; font-size:1.8em; font-weight: 300; }
+#cart-icon { position:relative; cursor:pointer; font-size:1.6em; }
+#cart-count { position:absolute; top:-8px; right:-8px; background:#f0c14b; color:#1e40af; border-radius:50%; padding:2px 7px; font-size:0.7em; font-weight:bold; }
+#search { width:90%; max-width:700px; padding:12px; margin:20px auto; display:block; font-size:1em; border-radius:8px; border:1px solid #ddd; box-shadow:0 1px 3px rgba(0,0,0,0.05); }
+
+/* ÜRÜNLER */
+.products { display:flex; flex-wrap:wrap; justify-content:center; padding:20px; }
+.product { background:white; width:250px; margin:15px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.1); transition: transform 0.3s ease, box-shadow 0.3s ease; cursor:pointer; padding:15px; border:1px solid #eee;}
+.product:hover { transform: translateY(-8px); box-shadow:0 12px 20px rgba(0,0,0,0.15); }
+.product img { width:100%; height:160px; object-fit: cover; border-radius:5px; margin-bottom:10px; cursor: pointer; }
+.product-name { font-weight:600; margin:5px 0; font-size:1.2em; color:#1e40af; }
+.rating { color:#ffc107; font-size:0.9em; margin-bottom:5px; }
+.stock-status { color:#065f46; font-size:0.9em; margin-bottom:10px; font-weight: 500;}
+.old-price { color:#777; font-size:0.9em; text-decoration: line-through; display: inline-block; margin-right: 10px; }
+.discount { color:#b91c1c; font-weight:bold; font-size:0.9em; background: #f0c14b; padding: 2px 5px; border-radius: 3px; }
+.product-price { color:#b91c1c; font-weight:bold; font-size:1.6em; margin-top:5px; margin-bottom:15px; }
+.cart-button { padding:10px; background:#3b82f6; border:none; color:white; cursor:pointer; border-radius:5px; font-weight:500; width:100%; display:block; transition: background 0.3s; }
+.cart-button:hover { background:#1d4ed8; }
+
+/* MODAL & ÖDEME */
+#cart-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); justify-content:center; align-items:center; z-index:1000; }
+#cart-modal.show { display:flex; }
+#cart-content { background:white; padding:30px; border-radius:10px; width:450px; max-height:85vh; overflow-y:auto; position:relative; box-shadow:0 5px 15px rgba(0,0,0,0.3); }
+.close { position:absolute; top:15px; right:20px; font-size:24px; cursor:pointer; color:#999; }
+#cart-items > div { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed #eee; }
+#cart-items button { background: #e0e0e0; border: none; padding: 6px 10px; cursor: pointer; border-radius: 4px; margin: 0 5px; font-weight: bold; }
+#cart-items button:hover { background: #ccc; }
+#cart-content hr { border-color: #eee; margin: 15px 0; }
+#cart-content strong { display: block; margin-top: 5px; font-size: 1.1em; }
+#cart-content strong:last-of-type { font-size: 1.3em; color: #1e40af; margin-top: 15px; }
+
+/* Kargo & Ödeme */
+#checkout-section, #card-section, #success-screen, #quick-view-modal { display:none; max-width:500px; margin:30px auto; padding:30px; background:white; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.1); text-align:left; }
+h2 { color:#1e40af; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0;}
+input, select { padding:12px; margin:10px 0; width:100%; border:1px solid #ccc; border-radius:5px; transition: border-color 0.3s; }
+input:focus, select:focus { border-color: #3b82f6; outline: none; }
+#checkout-section button, #card-section button, #cart-content > button { padding:12px 20px; background:#1e40af; border:none; color:white; cursor:pointer; border-radius:5px; font-size:1.1em; margin-top:20px; width:100%; transition: background 0.3s;}
+#checkout-section button:hover, #card-section button:hover, #cart-content > button:hover { background:#1d4ed8; }
+
+/* KART ÖNİZLEME */
+#card-display { width:100%; height:220px; background:linear-gradient(135deg,#1e40af,#3b82f6); margin:25px auto; color:white; padding:25px; border-radius:15px; position:relative; font-size:1.2em; box-shadow:0 0 15px rgba(0,0,0,0.3); transition: background 0.3s ease;}
+#bank-logo { position:absolute; top:20px; right:25px; font-size:24px; font-weight:bold; }
+#display-number { margin-top:50px; font-size:26px; letter-spacing:4px; font-family: monospace; }
+#display-expiry { position: absolute; bottom: 25px; right: 25px; font-size:18px; }
+
+/* YÜKLENİYOR ANİMASYONU */
+#loading-screen { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index:2000; flex-direction:column; color:white; font-size:1.5em; }
+#loading-screen .spinner { margin-top:20px; width:60px; height:60px; border:6px solid #fff; border-top:6px solid #3b82f6; border-radius:50%; animation: spin 1s linear infinite; }
+#loading-screen #logo-icon { font-size:50px; animation: bounce 1s infinite alternate; margin-bottom:15px; }
+@keyframes spin { 0% { transform:rotate(0deg);} 100%{ transform:rotate(360deg);} }
+@keyframes bounce { 0% { transform:translateY(0);} 100% { transform:translateY(-15px);} }
+
+/* Hızlı Görünüm Modal */
+#quick-view-modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); display:none; justify-content:center; align-items:center; z-index:1000; }
+#quick-view-content { background: white; padding: 30px; border-radius: 10px; width: 600px; position: relative; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; gap: 20px; }
+#qv-image { width: 45%; }
+#qv-image img { width: 100%; border-radius: 5px; }
+#qv-details { width: 55%; }
+#qv-details h3 { color: #1e40af; margin-top: 0; }
+#qv-details ul { list-style: disc; padding-left: 20px; font-size: 0.9em; color: #555; }
+#qv-details .price-container { margin: 15px 0; font-size: 1.5em; font-weight: bold; color: #b91c1c; }
+
+/* BAŞARI EKRANI */
+#success-screen h2 { color:#059669; font-size:2em; text-align: center; }
+#success-screen button { background: #059669; }
+#success-screen button:hover { background: #047857; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TEKNOLOJİK VİZYON</h1>
+  <div id="cart-icon" onclick="openCart()">🛒 <span id="cart-count">0</span></div>
+</header>
+
+<input type="text" id="search" placeholder="Model, marka veya özellik arayın..." onkeyup="searchProducts()">
+
+<div class="products">
+  <div class="product">
+    <img src="5090.jpg" alt="RTX 5090 Grafik Kartı" onclick="openQuickView(this)">
+    <div class="product-name">RTX 5090 (24GB GDDR7)</div>
+    <div class="rating">★★★★★ (124 Değerlendirme)</div>
+    <div class="stock-status">Stokta Mevcut - Hemen Kargo</div>
+    <div class="price-info">
+        <span class="old-price">₺300</span>
+        <span class="discount">%33 İndirim!</span>
+    </div>
+    <div class="product-price" data-price="200">₺200</div>
+    <button class="cart-button">Sepete Ekle</button>
+  </div>
+  <div class="product">
+    <img src="4090.jpg" alt="RTX 4090 Grafik Kartı" onclick="openQuickView(this)">
+    <div class="product-name">RTX 4090 Founders Edition</div>
+    <div class="rating">★★★★☆ (85 Değerlendirme)</div>
+    <div class="stock-status">Yüksek Talep - Sınırlı Stok</div>
+    <div class="price-info">
+        <span class="old-price">₺200</span>
+        <span class="discount">%25 İndirim!</span>
+    </div>
+    <div class="product-price" data-price="150">₺150</div>
+    <button class="cart-button">Sepete Ekle</button>
+  </div>
+  <div class="product">
+    <img src="4070.jpg" alt="RTX 4070 Ti Grafik Kartı" onclick="openQuickView(this)">
+    <div class="product-name">RTX 4070 Ti (12GB)</div>
+    <div class="rating">★★★★☆ (210 Değerlendirme)</div>
+    <div class="stock-status">Stokta Mevcut - Ücretsiz Kargo</div>
+    <div class="price-info"></div>
+    <div class="product-price" data-price="100">₺100</div>
+    <button class="cart-button">Sepete Ekle</button>
+  </div>
+  <div class="product">
+    <img src="3060.jpg" alt="RTX 3060 Grafik Kartı" onclick="openQuickView(this)">
+    <div class="product-name">RTX 3060 OC Edition</div>
+    <div class="rating">★★★☆☆ (35 Değerlendirme)</div>
+    <div class="stock-status">Gelecek Hafta Tedarik Edilecek</div>
+    <div class="price-info"></div>
+    <div class="product-price" data-price="50">₺50</div>
+    <button class="cart-button">Sepete Ekle</button>
+  </div>
+</div>
+
+<!-- Sepet, Checkout, Ödeme, Başarı ekranları ve JS kodu aynen önceki mesajdaki gibi kalacak -->
+<script>
+// (Buraya önceki mesajdaki tüm JavaScript kodunuz gelecek, değiştirmeye gerek yok)
+</script>
+</body>
+</html>
